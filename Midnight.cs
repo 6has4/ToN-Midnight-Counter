@@ -12,7 +12,7 @@ using System.Windows.Forms;
 class Midnight : Form {
     int wins;
     bool active, likelyWin;
-    DateTime lastDeath;
+    DateTime started, lastDeath;
     string path, pending = "";
     StreamReader reader;
     readonly string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"AppData\LocalLow\VRChat\VRChat");
@@ -25,6 +25,7 @@ class Midnight : Form {
         } else if (msg.StartsWith("This round is taking place at ")) {
             active = true;
             likelyWin = false;
+            started = time;
             lastDeath = DateTime.MinValue;
             if (msg.EndsWith("round type is Midnight", StringComparison.OrdinalIgnoreCase) ||
                 msg.EndsWith("round type is ミッドナイト")) { wins = 0; }
@@ -32,7 +33,9 @@ class Midnight : Form {
             lastDeath = time;
         } else if (active && msg == "RoundOver") {
             // shortcut: late deaths can mimic a wipe, prefer a survivor event if ToN adds one.
-            likelyWin = (time-lastDeath).TotalSeconds > 1;
+            // Short wipes in death runs can end five seconds after the last notification.
+            int window = (time-started).TotalSeconds < 60 ? 5 : 1;
+            likelyWin = (time-lastDeath).TotalSeconds > window;
         } else if (active && (msg == "Round was valid." || msg.StartsWith("Player Won,"))) {
             if (msg == "Round was valid." && !likelyWin) return;
             wins = Math.Min(15, wins + 1);
@@ -111,6 +114,11 @@ class Midnight : Form {
             send(round+"Classic"); send("[DEATH][other]"); send("RoundOver");
             send("Round was valid."); send(won);
             if(app.wins!=3) throw new Exception("late death");
+            foreach(int duration in new[]{29,60}) {
+                send(round+"Classic"); t=t.AddSeconds(duration-5); send("[DEATH][last]");
+                t=t.AddSeconds(5); send("RoundOver"); send("Round was valid."); send("Player lost, not killer");
+                if(app.wins!=(duration==29?3:4)) throw new Exception("death run");
+            }
             app.Poll();
             Console.WriteLine("PASS "+app.status+" "+app.wins+"/15");
             return;

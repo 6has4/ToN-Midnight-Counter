@@ -40,13 +40,13 @@ code{overflow-wrap:anywhere;color:#dbd3ff;user-select:all}
 <p>フォルダを選べない場合は、最新の output_log_*.txt を指定してください。ファイル指定時は VRChat を再起動するたびに選び直してください。</p>
 <button id="single">ログファイルを選択</button>
 <p>PC版 Chrome・Edge 向け。監視中はこのタブを開いたままにしてください。ログは端末内でのみ読み取ります。</p>
-<p>「~」は推定値です。本人の勝利、または最後の死亡から終了までが1秒を超えた有効ラウンド（死亡記録なしを含む）を加算します。Midnight 開始・マスター交代・部屋移動でリセットします。</p>
+<p>Midnightの出現目安として正常に機能するのはインスタンス全体で15勝した後のみです。「~」は推定値です。本人の勝利、または最後の死亡から終了までが1秒（60秒未満のラウンドでは5秒）を超えた有効ラウンド（死亡記録なしを含む）を加算します。Midnight 開始・マスター交代・部屋移動でリセットします。</p>
 </details>
 </main>
 <script>
 'use strict'
 function counter(){
-  let wins=0, active=false, likely=false, death, pending=''
+  let wins=0, active=false, likely=false, started, death, pending=''
   const decoder=new TextDecoder()
   return bytes=>{
     const lines=(pending+decoder.decode(bytes,{stream:true})).split('\n')
@@ -61,12 +61,13 @@ function counter(){
       }else if(m.startsWith('This round is taking place at ')){
         active=true
         likely=false
+        started=Date.UTC(+match[1],match[2]-1,+match[3],+match[4],+match[5],+match[6])
         death=-Infinity
         if(/round type is (Midnight|ミッドナイト)$/i.test(m)) wins=0
       }else if(active){
         if(m.startsWith('[DEATH][')||m==='RoundOver'){
           const time=Date.UTC(+match[1],match[2]-1,+match[3],+match[4],+match[5],+match[6])
-          if(m==='RoundOver') likely=time-death>1000
+          if(m==='RoundOver') likely=time-death>(time-started<60000?5000:1000)
           else death=time
         }else if((likely&&m==='Round was valid.')||m.startsWith('Player Won,')){
           wins=Math.min(15,wins+1)
