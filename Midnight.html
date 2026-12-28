@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>ToN Midnight</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0e19;color:#f4f2ff;font:15px/1.7 "Segoe UI",sans-serif;min-height:100vh;display:grid;place-items:center}
+main{width:min(92vw,510px);padding:30px 0}
+header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{color:#c4b6ff;font:bold 13px "Segoe UI";letter-spacing:2px;margin-bottom:18px}
+article{background:radial-gradient(ellipse at top right,#352e58,transparent 75%),#191a2c;border:1px solid #403958;border-radius:22px;padding:26px;color:#baaaff}
+b{letter-spacing:.13em;font-size:clamp(12px,4vw,19px)}
+strong{font:bold clamp(26px,10vw,54px) "Segoe UI";color:white}
+aside{display:flex;gap:1%;margin-top:14px}
+i{flex:1;height:7px;background:#464462;border-radius:3px}
+.on{background:currentColor}
+.ready{color:#73f3cf}
+nav{margin:18px 0;flex-wrap:wrap}
+button{flex:auto;background:#27283f;color:white;border:0;padding:13px;border-radius:12px;font:inherit;cursor:pointer}
+#folder{background:#c1b3ff;color:#171527;font-weight:bold}
+button:hover{filter:brightness(1.15)}
+p,details{color:#bdbed5;font-size:14px}
+summary{cursor:pointer}
+code{overflow-wrap:anywhere;color:#dbd3ff;user-select:all}
+.pip article{width:100%;border:0;border-radius:0;padding:5vh 6vw}
+.pip{background:#191a2c}
+.pip aside{margin-top:5vh}
+.pip i{height:6vh}
+</style>
+<main>
+<header><span>☾　ToN / MIDNIGHT</span><span id="state">待機中</span></header>
+<article aria-live="polite"><section><b>MIDNIGHT ~</b><strong>--/15</strong></section><aside aria-hidden="true"></aside></article>
+<nav><button id="folder">ログフォルダを選択</button><button id="float">最前面に表示 ↗</button></nav>
+<p id="info" role="status">VRChat のログフォルダを選んでください。</p>
+<details open><summary>ログの場所と使い方</summary>
+<p>選択画面のアドレス欄に以下を貼り付け、Enter を押してフォルダを選択します。</p>
+<code>%USERPROFILE%\AppData\LocalLow\VRChat\VRChat</code>
+<p>フォルダを選べない場合は、最新の output_log_*.txt を指定してください。ファイル指定時は VRChat を再起動するたびに選び直してください。</p>
+<button id="single">ログファイルを選択</button>
+<p>PC版 Chrome・Edge 向け。監視中はこのタブを開いたままにしてください。ログは端末内でのみ読み取ります。</p>
+<p>「~」は推定値です。本人の勝利、または最後の死亡から終了までが1秒を超えた有効ラウンド（死亡記録なしを含む）を加算します。Midnight 開始・マスター交代・部屋移動でリセットします。</p>
+</details>
+</main>
+<script>
+'use strict'
+function counter(){
+  let wins=0, active=false, likely=false, death, pending=''
+  const decoder=new TextDecoder()
+  return bytes=>{
+    const lines=(pending+decoder.decode(bytes,{stream:true})).split('\n')
+    pending=lines.pop()
+    for(const line of lines){
+      const match=/^(\d{4})\.(\d\d)\.(\d\d) (\d\d):(\d\d):(\d\d).{0,20}? -  (.*)\r?$/.exec(line)
+      if(!match) continue
+      const m=match[7].trim()
+      if(m==='[Behaviour] OnMasterClientSwitched'||m.startsWith('[Behaviour] Joining or Creating Room')){
+        wins=0
+        active=false
+      }else if(m.startsWith('This round is taking place at ')){
+        active=true
+        likely=false
+        death=-Infinity
+        if(/round type is (Midnight|ミッドナイト)$/i.test(m)) wins=0
+      }else if(active){
+        if(m.startsWith('[DEATH][')||m==='RoundOver'){
+          const time=Date.UTC(+match[1],match[2]-1,+match[3],+match[4],+match[5],+match[6])
+          if(m==='RoundOver') likely=time-death>1000
+          else death=time
+        }else if((likely&&m==='Round was valid.')||m.startsWith('Player Won,')){
+          wins=Math.min(15,wins+1)
+          active=false
+        }else if(m.startsWith('Player lost,')||m==='Verified Round End') active=false
+      }
+    }
+    return wins
+  }
+}
+function monitor(source){
+  let name,offset=0,consume,wins=0,modified
+  return async()=>{
+    let handle=source
+    if(source.kind==='directory'){
+      handle=null
+      for await(const entry of source.values()){
+        if(entry.kind==='file'&&/^output_log_.*\.txt$/i.test(entry.name)&&(!handle||entry.name>handle.name)) handle=entry
+      }
+      if(!handle) return null
+    }
+    const file=await handle.getFile()
+    if(name!==file.name||file.size<offset||(file.size===offset&&modified!==file.lastModified)){
+      name=file.name
+      offset=wins=0
+      consume=counter()
+    }
+    while(offset<file.size){
+      const bytes=await file.slice(offset,offset+1048576).arrayBuffer()
+      if(!bytes.byteLength) throw Error()
+      wins=consume(bytes)
+      offset+=bytes.byteLength
+    }
+    modified=file.lastModified
+    return {wins,name}
+  }
+}
+const $=id=>document.getElementById(id)
+const card=document.querySelector('article')
+card.querySelector('aside').innerHTML='<i></i>'.repeat(15)
+let poll,pip
+function display(wins,state,info){
+  $('state').textContent=state
+  $('info').textContent=info
+  card.classList.toggle('ready',wins===15)
+  card.querySelector('b').textContent=wins===15?'READY ~':'MIDNIGHT ~'
+  card.querySelector('strong').textContent=(wins??'--')+'/15'
+  card.querySelectorAll('i').forEach((bar,i)=>bar.classList.toggle('on',i<wins))
+  if(pip&&!pip.closed) pip.document.body.replaceChildren(card.cloneNode(true))
+}
+async function watch(read){
+  try{
+    const result=await read()
+    if(read!==poll) return
+    if(result) display(result.wins,'監視中',result.name)
+    else display(null,'待機中','ログが見つかりません。フォルダを確認してください。')
+  }catch(e){
+    if(read!==poll) return
+    display(null,'読取エラー','再試行中です。続く場合はログを選び直してください。')
+  }
+  setTimeout(()=>{if(read===poll) watch(read)},1000)
+}
+async function select(single){
+  try{
+    const handle=single?(await showOpenFilePicker({types:[{description:'VRChat log',accept:{'text/plain':['.txt']}}]}))[0]:await showDirectoryPicker({mode:'read'})
+    if(single&&!/^output_log_.*\.txt$/i.test(handle.name)) throw Error()
+    poll=monitor(handle)
+    display(null,'読込中',handle.name)
+    watch(poll)
+  }catch(e){
+    if(e.name!=='AbortError') $('info').textContent='PC版 Chrome / Edge で開き、VRChat フォルダか output_log_*.txt を選択してください。'
+  }
+}
+$('folder').onclick=()=>select(false)
+$('single').onclick=()=>select(true)
+$('float').onclick=async()=>{
+  try{
+    if(pip&&!pip.closed) return pip.focus()
+    pip=await window.documentPictureInPicture.requestWindow({width:260,height:88})
+    pip.document.head.append(document.querySelector('style').cloneNode(true))
+    pip.document.body.className='pip'
+    pip.document.body.append(card.cloneNode(true))
+  }catch(e){$('info').textContent='最前面表示を開けませんでした。PC版 Chrome / Edge でお試しください。'}
+}
+</script>
+</html>

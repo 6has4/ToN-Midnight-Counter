@@ -1,0 +1,3 @@
+*.exe
+*.pdb
+output_log_*.txt
