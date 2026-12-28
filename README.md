@@ -33,3 +33,21 @@ VRChat の Terrors of Nowhere（ToN）で、Midnight までのインスタンス
 ~~~
 
 Windows版はログを自動検出します。左ドラッグで移動し、右クリックメニューから終了します。
+
+## Windows版の配布と自動ビルド
+
+[GitHub Releases](https://github.com/6has4/ToN-Midnight-Counter/releases) の Assets から Midnight.exe を取得できます。v1.0.0 は未署名です。
+
+[Windows build](https://github.com/6has4/ToN-Midnight-Counter/actions/workflows/build.yml) は main へのプッシュ、プルリクエスト、手動実行時にコンパイルと自己テストを行い、成功時に Midnight-unsigned を保存します。自動署名や自動リリースは行いません。
+
+## Code signing policy
+
+Current status: unsigned. No signing provider has been approved for this project.
+Only Midnight.exe built from this repository on a reviewed main commit is eligible for future signing. External contributions must be reviewed before merging. Each signing request requires manual approval after checking the source, workflow, build result and version.
+
+- Author, reviewer and designated signing approver: [6has4](https://github.com/6has4)
+- Privacy: Both versions process VRChat logs locally. Neither sends logs, player names, statistics or telemetry over the network. No third-party analytics or update service is used.
+
+## License
+
+[MIT License](LICENSE) © 2026 6has4

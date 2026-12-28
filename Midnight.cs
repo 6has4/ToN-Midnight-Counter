@@ -5,6 +5,10 @@ using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
 
+[assembly: System.Reflection.AssemblyProduct("ToN Midnight Counter")]
+[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.1.0")]
+
 class Midnight : Form {
     int wins;
     bool active, likelyWin;
@@ -133,4 +137,3 @@ class Midnight : Form {
         Application.Run(app);
     }
 }
-
