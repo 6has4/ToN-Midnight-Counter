@@ -4,6 +4,8 @@ VRChat の Terrors of Nowhere（ToN）で、Midnight までのインスタンス
 
 **正式版 v1.0.0**　HTML版・EXE版・Unitypackage版はいずれもVRChat実機で動作確認済みです。
 
+【注意】デスラン中にカウンターが正常に動作しない場合があります。
+
 デスクトップで使う場合はHTML版またはEXE版、アバターの視界に表示する場合はUnitypackage版をお選びください。
 
 ## Unitypackage版（アバター用HUD）
