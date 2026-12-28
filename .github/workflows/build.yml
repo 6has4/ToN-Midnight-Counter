@@ -1,0 +1,28 @@
+name: Windows build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and test
+        shell: pwsh
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe Midnight.cs
+          if ($LASTEXITCODE) { throw "Compilation failed" }
+          $result = .\Midnight.exe --test | Out-String
+          if ($LASTEXITCODE -or $result -notmatch '^PASS ') { throw "Self-test failed" }
+          Write-Output $result
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Midnight-unsigned
+          path: Midnight.exe
+          if-no-files-found: error
