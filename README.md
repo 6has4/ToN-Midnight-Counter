@@ -1,6 +1,14 @@
 # ToN Midnight Counter
 
-VRChat の Terrors of Nowhere（ToN）で、Midnight までのインスタンス勝利数を「7/15」のように表示する非公式のデスクトップ用カウンターです。15勝で READY と表示します。
+VRChat の Terrors of Nowhere（ToN）で、Midnight までのインスタンス勝利数を「7/15」のように表示する非公式のカウンターです。15勝で READY と表示します。
+
+**正式版 v1.0.0**　HTML版・EXE版・Unitypackage版はいずれもVRChat実機で動作確認済みです。
+
+デスクトップで使う場合はHTML版またはEXE版、アバターの視界に表示する場合はUnitypackage版をお選びください。
+
+## Unitypackage版（アバター用HUD）
+
+[正式版ZIPをダウンロード](ToN-Midnight-Counter-Unity-v1.0.0.zip)して解凍し、同梱のREADMEに沿って導入してください。Windows版VRChat、PC向けアバター、VRChat SDK Avatars、Modular Avatar、ToN Save Managerが必要です。HTML版・EXE版の起動は不要です。
 
 ## HTML版の使い方
 
